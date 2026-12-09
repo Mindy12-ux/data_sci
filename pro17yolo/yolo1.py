@@ -65,11 +65,11 @@ print('image[:5, :5]의 픽셀값 : ', image[:5, :5])  # [[[ 70  61  30] ...
 print('image[0, 0]의 픽셀값 : ', image[0, 0])      # [70 61 30]
 
 # 이미지 영역 자르기
-cropped = image[:100, :100]
-# print('cropped : ', cropped)
-plt.imshow(cropped)
-plt.axis('off')
-plt.show()
+# cropped = image[:100, :100]
+# # print('cropped : ', cropped)
+# plt.imshow(cropped)
+# plt.axis('off')
+# plt.show()
 
 print('참고 : 모델 성능 지표 알아보기 ------------ ')
 # IoU 계산 코드 : torchvision.ops.box.iou() 함수를 사용하면 간단하게 계산할 수 있다.
@@ -90,5 +90,41 @@ print('mAP@75 : ', metrics.box.map75)   # IoU 0.75 기준 mAP,        0.696497
 print('mAP%50:95 : ', metrics.box.map)  # IoU 0.50 ~ 0.95 기준 mAP, 0.63663
 print('------------------------')
 
+# 감지된 이미지에 박스 채우기
+image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+
+dog_detected = False
+
+for result in result:
+    try:
+        for box in result.boxes:    # 감지된 객체들의 바운딩 박스 리스트
+            # print(box)
+            x1, y1, x2, y2 = map(int, box.xyxy[0])
+            # print(x1, y1, x2, y2)
+            
+            label = result.names[int(box.cls[0])]   # 감지된 객체 클래스명 얻기
+            print(label)    # dog
+            print('box.conf[0] : ', box.conf[0])    # 0.8854, 0.5285
+            confidence = box.conf[0].item()
+            print('confidence : ', confidence)
+
+            if label == 'dog' and confidence > 0.4:
+                dog_detected = True
+
+            # 박스 그리기
+            cv2.rectangle(image, (x1, y1), (x2, y2), (0, 255, 0), 2)
+            # 클래스, 신뢰도 텍스트 출력
+            cv2.putText(image, f'{label}:{confidence:.2f}', (x1, y1 - 10),\
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+        
+    except Exception as e:
+        print(f'error processing results : {e}')
+
+plt.imshow(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
+plt.axis('off')
+plt.show()
+
+# 감지 결과 이미지 파일로 저장
+cv2.imwrite('output.jpg', image)
 
 
